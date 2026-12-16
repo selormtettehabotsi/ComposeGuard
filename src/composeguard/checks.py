@@ -73,3 +73,15 @@ def _is_secret_literal(key, value):
         return False
     v = resolve_defaults(value).strip().strip("\"'")
     return v.lower() not in SWITCH_VALUES and not v.startswith(SECRET_FILE_PREFIXES)
+
+
+def _secret_evidence(key, value):
+    """Describe a hardcoded secret without printing it, or return None."""
+    if _is_secret_literal(key, value):
+        if "$" in _text(value) and "-" in _text(value) and _text(value).strip().startswith("${"):
+            return "hardcoded default value for '" + str(key) + "'"
+        return "hardcoded value for '" + str(key) + "'"
+    match = URL_PASSWORD.search(resolve_defaults(value))
+    if match and _is_literal(match.group(1)):
+        return "password inside the URL in '" + str(key) + "'"
+    return None
