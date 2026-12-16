@@ -34,3 +34,14 @@
   fix: >-
     Use a user-defined bridge network and publish only the ports that are needed.
   reference: CIS Docker Benchmark 5.9
+
+- id: DC004
+  title: Secret hardcoded in environment
+  severity: high
+  check: secret_assignment
+  risk: >-
+    Credentials written in the compose file end up in version control and are
+    visible to anyone who can read the file or inspect the container.
+  fix: >-
+    Use an env_file kept out of version control, Docker secrets, or variable references such as ${DB_PASSWORD}.
+  reference: CIS Docker Benchmark 4.10

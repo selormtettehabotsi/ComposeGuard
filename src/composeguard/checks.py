@@ -210,6 +210,30 @@ def volume_source_matches(ctx, params):
     return hits
 
 
+def _env_items(env):
+    if isinstance(env, dict):
+        return list(env.items())
+    if isinstance(env, list):
+        out = []
+        for item in env:
+            if isinstance(item, (dict, list)):
+                continue
+            k, sep, v = str(item).partition("=")
+            out.append((k, v if sep else None))
+        return out
+    return []
+
+
+def secret_assignment_compose(ctx, params):
+    hits = []
+    for name, svc in ctx.services.items():
+        for key, value in _env_items(svc.get("environment")):
+            evidence = _secret_evidence(key, value)
+            if evidence:
+                hits.append(Hit(ctx.line(name, "environment"), name, evidence))
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "missing_instruction": missing_instruction,
@@ -221,4 +245,5 @@ DOCKERFILE_CHECKS = {
 COMPOSE_CHECKS = {
     "key_equals": key_equals,
     "volume_source_matches": volume_source_matches,
+    "secret_assignment": secret_assignment_compose,
 }
