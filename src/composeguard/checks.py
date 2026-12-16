@@ -322,6 +322,15 @@ def list_missing_value(ctx, params):
     return hits
 
 
+def image_unpinned(ctx, params):
+    hits = []
+    for name, svc in ctx.services.items():
+        image = _text(svc.get("image"))
+        if image and _image_is_unpinned(image):
+            hits.append(Hit(ctx.line(name, "image"), name, "image '" + image + "' is not pinned to a version"))
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "missing_instruction": missing_instruction,
@@ -339,4 +348,5 @@ COMPOSE_CHECKS = {
     "key_missing": key_missing,
     "user_is_root": user_is_root,
     "list_missing_value": list_missing_value,
+    "image_unpinned": image_unpinned,
 }

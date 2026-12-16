@@ -94,6 +94,17 @@
     Add "security_opt: [no-new-privileges:true]" to the service.
   reference: CIS Docker Benchmark 5.25
 
+- id: DC011
+  title: Image is not pinned to a version
+  severity: medium
+  check: image_unpinned
+  risk: >-
+    An untagged or "latest" image changes without notice, so deployments are not
+    reproducible and a bad upstream update is pulled in automatically.
+  fix: >-
+    Pin an exact version tag or digest, for example "postgres:16.3".
+  reference: CIS Docker Benchmark 4.2
+
 - id: DC007
   title: Host process or IPC namespace shared
   severity: high
