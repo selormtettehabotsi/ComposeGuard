@@ -23,3 +23,15 @@
   fix: >-
     Pin an exact version tag, or better a digest, for example "python:3.12.4-slim" or "python@sha256:...".
   reference: CIS Docker Benchmark 4.2
+
+- id: DF003
+  title: Secret hardcoded in ENV or ARG
+  severity: high
+  check: secret_assignment
+  params: {instructions: [ENV, ARG]}
+  risk: >-
+    Values set with ENV or ARG are stored in the image history and can be read by
+    anyone who can pull the image, even if the line is later removed.
+  fix: >-
+    Pass secrets at runtime (environment injection, Docker secrets or a secrets manager) and keep them out of the image.
+  reference: CIS Docker Benchmark 4.10

@@ -143,9 +143,23 @@ def unpinned_base_image(ctx, params):
     return hits
 
 
+def secret_assignment_dockerfile(ctx, params):
+    wanted = {c.upper() for c in params.get("instructions", ["ENV", "ARG"])}
+    hits = []
+    for ins in ctx.instructions:
+        if ins.cmd not in wanted:
+            continue
+        for key, value in parse_kv(ins.args):
+            evidence = _secret_evidence(key, value)
+            if evidence:
+                hits.append(Hit(ins.line, ins.cmd + " " + key, evidence))
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "unpinned_base_image": unpinned_base_image,
+    "secret_assignment": secret_assignment_dockerfile,
 }
 
 COMPOSE_CHECKS = {
