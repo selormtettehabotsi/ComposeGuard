@@ -139,3 +139,17 @@
   fix: >-
     Mount only the specific directory the service needs, read-only where possible.
   reference: CIS Docker Benchmark, sensitive host directories
+
+- id: DC013
+  title: Sensitive host directory mounted as writable
+  severity: high
+  check: volume_source_matches
+  params:
+    pattern: '^/(etc|root|boot|dev|proc|sys|usr|lib|run|var/run|var/lib/docker)/*$'
+    writable_only: true
+  risk: >-
+    Write access to a system directory lets the container change how the host
+    boots, logs in users or runs programs.
+  fix: >-
+    Mount only the specific file or subdirectory needed, and add ":ro" if the service only reads it.
+  reference: CIS Docker Benchmark, sensitive host directories
