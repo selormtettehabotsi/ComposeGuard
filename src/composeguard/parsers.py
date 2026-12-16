@@ -23,3 +23,10 @@ def _construct_plain(loader, node):
 
 ComposeLoader.add_constructor("!reset", lambda loader, node: None)
 ComposeLoader.add_constructor("!override", _construct_plain)
+
+
+@dataclass(frozen=True)
+class Instruction:
+    line: int
+    cmd: str
+    args: str
