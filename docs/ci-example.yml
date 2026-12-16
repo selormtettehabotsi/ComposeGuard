@@ -1,0 +1,22 @@
+# Example: check every pull request in your own repository.
+# Copy to .github/workflows/composeguard.yml.
+# For stricter supply-chain security, pin the actions and composeguard to commit SHAs.
+name: composeguard
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install git+https://github.com/selormtettehabotsi/composeguard.git
+      - run: composeguard check . --format html -o composeguard-report.html --fail-on high
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: composeguard-report
+          path: composeguard-report.html
