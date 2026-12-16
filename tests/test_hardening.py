@@ -137,3 +137,28 @@ def test_add_with_checksum_is_accepted(tmp_path):
 def test_windows_escape_directive(tmp_path):
     text = "# escape=`\nFROM windows:1\nCOPY a C:\\\nUSER app\n"
     assert "DF001" not in docker_ids(tmp_path, text)
+
+
+# --------------------------------------------------------- safe output
+def test_secrets_never_appear_in_any_report(tmp_path, capsys):
+    (tmp_path / "compose.yml").write_text(
+        "services:\n  a:\n    image: a:1\n    environment:\n      DB_PASSWORD: s3cr3tvalue\n"
+        "      URL: https://u:s3cr3tvalue@h/\n      K_TOKEN: ${T:-s3cr3tvalue}\n", encoding="utf-8")
+    (tmp_path / "Dockerfile").write_text(
+        "FROM a:1\nRUN curl https://u:s3cr3tvalue@h/i.sh | sh\nENV API_KEY=s3cr3tvalue\n", encoding="utf-8")
+    for fmt in ("text", "json", "html"):
+        main(["check", str(tmp_path), "--format", fmt])
+        out = capsys.readouterr().out
+        assert "DF006" in out and "DC004" in out and "s3cr3tvalue" not in out
+
+
+def test_terminal_escape_codes_are_removed(tmp_path, capsys):
+    (tmp_path / "compose.yml").write_text('services:\n  a:\n    image: "x\\e[31m"\n', encoding="utf-8")
+    main(["check", str(tmp_path)])
+    assert "\x1b" not in capsys.readouterr().out
+
+
+def test_file_saved_with_bom(tmp_path):
+    (tmp_path / "Dockerfile").write_text("\ufeffFROM alpine\nUSER app\n", encoding="utf-8")
+    findings, _ = scan_file(tmp_path / "Dockerfile", "dockerfile", RULES)
+    assert "DF002" in {f.rule_id for f in findings}
