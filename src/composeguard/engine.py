@@ -1,0 +1,51 @@
+import os
+import re
+from pathlib import Path
+
+import yaml
+
+from .checks import COMPOSE_CHECKS, DOCKERFILE_CHECKS, ComposeCtx, DockerfileCtx, redact
+from .models import SEVERITY_ORDER, Finding, Rule
+from .parsers import ParseError, load_compose, parse_dockerfile
+
+RULES_DIR = Path(__file__).parent / "rules"
+MAX_FILE_BYTES = 1_000_000  # refuse very large inputs
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__"}
+COMPOSE_NAME = re.compile(r"^(docker-)?compose([.-].+)?\.ya?ml$", re.IGNORECASE)
+
+REGISTRIES = {"dockerfile": DOCKERFILE_CHECKS, "compose": COMPOSE_CHECKS}
+REQUIRED = ("id", "title", "severity", "check", "risk", "fix", "reference")
+
+
+class RuleError(Exception):
+    pass
+
+
+def load_rules(rules_dir=RULES_DIR):
+    """Load and validate all YAML rule files in a directory."""
+    rules = []
+    for path in sorted(Path(rules_dir).glob("*.yml")):
+        applies_to = path.stem  # dockerfile.yml -> dockerfile, compose.yml -> compose
+        if applies_to not in REGISTRIES:
+            raise RuleError(path.name + ": unknown rule file type")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+        for item in data:
+            missing = [f for f in REQUIRED if f not in item]
+            if missing:
+                raise RuleError(path.name + ": rule missing " + ", ".join(missing))
+            if item["severity"] not in SEVERITY_ORDER:
+                raise RuleError(item["id"] + ": invalid severity " + str(item["severity"]))
+            if item["check"] not in REGISTRIES[applies_to]:
+                raise RuleError(item["id"] + ": unknown check " + str(item["check"]))
+            rules.append(
+                Rule(
+                    id=item["id"], title=item["title"], applies_to=applies_to,
+                    severity=item["severity"], check=item["check"],
+                    params=item.get("params") or {}, risk=" ".join(str(item["risk"]).split()),
+                    fix=item["fix"], reference=item["reference"],
+                )
+            )
+    ids = [r.id for r in rules]
+    if len(ids) != len(set(ids)):
+        raise RuleError("duplicate rule IDs")
+    return rules

@@ -117,3 +117,10 @@ class ComposeCtx:
 
     def line(self, service, key=None):
         return self.lines.get(("services", service, key)) or self.lines.get(("services", service))
+
+
+DOCKERFILE_CHECKS = {
+}
+
+COMPOSE_CHECKS = {
+}
