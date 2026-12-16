@@ -149,3 +149,30 @@ def test_cli_fail_on_never(capsys):
 
 def test_cli_no_files_exit_two(tmp_path, capsys):
     assert main(["check", str(tmp_path)]) == 2
+
+
+# ------------------------------------------- Week 3 tuning and HTML report
+@pytest.mark.parametrize("env, flagged", [
+    ("MYSQL_ROOT_PASSWORD_FILE=/run/secrets/db-password", False),
+    ("DATABASE_PASSWORD=/run/secrets/db-password", False),
+    ("DB_PASSWORD=${DB_PASSWORD}", False),
+    ("DB_PASSWORD=hunter2", True),
+    ("API_KEY=abc123", True),
+])
+def test_secret_file_references_not_flagged(tmp_path, env, flagged):
+    text = (
+        "services:\n  db:\n    image: db:1.0\n    user: '1'\n    security_opt: ['no-new-privileges:true']\n"
+        f"    environment:\n      - {env}\n"
+    )
+    findings, _ = scan_text(tmp_path, "docker-compose.yml", text)
+    assert ("DC004" in ids(findings)) == flagged
+
+
+def test_dockerfile_secret_file_path_not_flagged(tmp_path):
+    findings, _ = scan_text(tmp_path, "Dockerfile", "FROM alpine:3.20\nUSER app\nENV DB_PASSWORD_FILE=/run/secrets/x\n")
+    assert "DF003" not in ids(findings)
+
+
+def test_hygiene_rules_are_low_severity():
+    sev = {r.id: r.severity for r in RULES}
+    assert sev["DC008"] == "low" and sev["DC009"] == "low"
