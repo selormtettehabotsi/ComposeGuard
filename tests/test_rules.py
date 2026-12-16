@@ -176,3 +176,14 @@ def test_dockerfile_secret_file_path_not_flagged(tmp_path):
 def test_hygiene_rules_are_low_severity():
     sev = {r.id: r.severity for r in RULES}
     assert sev["DC008"] == "low" and sev["DC009"] == "low"
+
+
+def test_html_report_escapes_untrusted_content(tmp_path):
+    from composeguard.models import Finding
+    from composeguard.reporters import to_html
+    evil = "<script>alert(1)</script>"
+    f = Finding("DF004", "t<b>", "high", 'a"<img src=x onerror=alert(1)>.yml', 1, evil, evil, evil, evil, evil)
+    out = to_html([f], [("x<y>.yml", evil)], 1)
+    assert "<script>" not in out and "<img " not in out
+    assert "&lt;script&gt;" in out
+    assert "Content-Security-Policy" in out
