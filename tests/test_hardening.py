@@ -60,3 +60,21 @@ def test_compose_override_tags_are_accepted(tmp_path):
 
 def test_empty_continuation_line(tmp_path):
     docker_ids(tmp_path, "FROM alpine:3.20\nRUN a \\\n\n  # note\n  && b\nUSER app\n\\\n")
+
+
+# ----------------------------------------------------- missed problems
+@pytest.mark.parametrize("body, rule", [
+    ("user: root", "DC010"), ('user: "0:0"', "DC010"), ("user: 0", "DC010"), ("user: ${UID:-0}", "DC010"),
+    ("environment:\n  DB_PASSWORD: ${DB_PASSWORD:-hunter2}", "DC004"),
+    ("environment:\n  DATABASE_URL: postgres://admin:hunter2@db/app", "DC004"),
+    ("environment:\n  - DATABASE_URL=postgres://admin:${PW:-hunter2}@db/app", "DC004"),
+    ('ports: ["5430-5440:5430-5440"]', "DC005"), ('ports: ["${DB_PORT:-5432}:5432"]', "DC005"),
+    ('ports: ["2375:2375"]', "DC005"),
+    ("cap_add: [CAP_SYS_ADMIN]", "DC006"), ("cap_add: [SYS_PTRACE]", "DC006"),
+    ("pid: host", "DC007"), ("ipc: host", "DC007"),
+    ('volumes: ["/:/host:ro"]', "DC012"), ("volumes: [{type: bind, source: /, target: /host}]", "DC012"),
+    ('volumes: ["/etc:/host-etc"]', "DC013"), ('security_opt: ["seccomp=unconfined"]', "DC014"),
+    ('volumes: ["${SOCK:-/var/run/docker.sock}:/var/run/docker.sock"]', "DC002"),
+])
+def test_problem_is_found(tmp_path, body, rule):
+    assert rule in service_ids(tmp_path, body)
