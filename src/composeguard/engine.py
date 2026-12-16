@@ -49,3 +49,12 @@ def load_rules(rules_dir=RULES_DIR):
     if len(ids) != len(set(ids)):
         raise RuleError("duplicate rule IDs")
     return rules
+
+
+def classify(name):
+    low = name.lower()
+    if low in ("dockerfile", "containerfile") or low.startswith("dockerfile.") or low.endswith(".dockerfile"):
+        return "dockerfile"
+    if COMPOSE_NAME.match(name):
+        return "compose"
+    return None
