@@ -187,3 +187,14 @@ def test_html_report_escapes_untrusted_content(tmp_path):
     assert "<script>" not in out and "<img " not in out
     assert "&lt;script&gt;" in out
     assert "Content-Security-Policy" in out
+
+
+def test_cli_html_to_file_and_min_severity(tmp_path, capsys):
+    out = tmp_path / "report.html"
+    code = main(["check", str(ROOT / "samples/insecure"), "--format", "html", "-o", str(out), "--fail-on", "never"])
+    assert code == 0 and out.exists()
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("<!DOCTYPE html>") and "DC001" in text
+    main(["check", str(ROOT / "samples/insecure"), "--format", "json", "--min-severity", "high", "--fail-on", "never"])
+    data = json.loads(capsys.readouterr().out)
+    assert data["summary"]["medium"] == 0 and data["summary"]["low"] == 0 and data["summary"]["high"] > 0
