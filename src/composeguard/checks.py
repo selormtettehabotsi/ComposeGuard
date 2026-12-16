@@ -96,3 +96,7 @@ def _image_is_unpinned(image, known_stages=()):
     if colon:
         return tag.lower() == "latest"
     return "$" not in name  # a variable may contain the tag, so give it the benefit of the doubt
+
+
+def _is_root(user):
+    return resolve_defaults(user).split(":", 1)[0].strip().lower() in ROOT_USERS
