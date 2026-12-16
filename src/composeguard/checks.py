@@ -106,3 +106,14 @@ class DockerfileCtx:
     def __init__(self, instructions):
         self.instructions = instructions
         self.final, self.final_line = final_stage(instructions)
+
+
+class ComposeCtx:
+    def __init__(self, data, lines):
+        self.data = data
+        self.lines = lines
+        services = data.get("services") or {}
+        self.services = {str(k): v for k, v in services.items() if isinstance(v, dict)}
+
+    def line(self, service, key=None):
+        return self.lines.get(("services", service, key)) or self.lines.get(("services", service))
