@@ -105,3 +105,14 @@
   fix: >-
     Remove the setting so that the container gets its own namespace.
   reference: CIS Docker Benchmark, host namespace sharing
+
+- id: DC010
+  title: Service explicitly runs as root
+  severity: high
+  check: user_is_root
+  risk: >-
+    The service is told to run as root, which overrides any safer user set in the
+    image. An attacker who exploits the app starts with full privileges in the container.
+  fix: >-
+    Set "user" to an unprivileged UID:GID, for example user "1001:1001", after checking file permissions.
+  reference: CIS Docker Benchmark 4.1

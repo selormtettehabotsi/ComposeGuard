@@ -294,6 +294,14 @@ def published_ports_exposed(ctx, params):
     return hits
 
 
+def user_is_root(ctx, params):
+    return [
+        Hit(ctx.line(name, "user"), name, "user: " + _text(svc["user"]))
+        for name, svc in ctx.services.items()
+        if svc.get("user") is not None and _is_root(svc["user"])
+    ]
+
+
 def key_missing(ctx, params):
     key = params["key"]
     return [
@@ -329,5 +337,6 @@ COMPOSE_CHECKS = {
     "secret_assignment": secret_assignment_compose,
     "published_ports_exposed": published_ports_exposed,
     "key_missing": key_missing,
+    "user_is_root": user_is_root,
     "list_missing_value": list_missing_value,
 }
