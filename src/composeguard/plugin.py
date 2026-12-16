@@ -30,3 +30,28 @@ def main(argv=None):
     if args[:1] == [NAME]:
         args = args[1:]
     return cli_main(args, prog="docker " + NAME)
+
+
+def plugin_dir():
+    config = os.environ.get("DOCKER_CONFIG")
+    return (Path(config) if config else Path.home() / ".docker") / "cli-plugins"
+
+
+def install():
+    """Copy the docker-composeguard launcher that pip made into Docker's plugin folder."""
+    exe = "docker-" + NAME + (".exe" if os.name == "nt" else "")
+    beside = Path(sys.argv[0]).resolve().parent / exe
+    source = beside if beside.is_file() else shutil.which(exe)
+    if not source:
+        print("cannot find " + exe + ". Install composeguard with pip first.", file=sys.stderr)
+        return 2
+    target = plugin_dir() / exe
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    except OSError as exc:
+        print("cannot install the plugin: " + str(exc), file=sys.stderr)
+        return 2
+    print("Installed " + str(target))
+    print("Try it: docker composeguard check .")
+    return 0
