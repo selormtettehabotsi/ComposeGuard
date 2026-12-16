@@ -71,3 +71,15 @@
   fix: >-
     Download the file, verify its checksum or signature, then run it in a separate step.
   reference: OWASP Docker Security Cheat Sheet
+
+- id: DF007
+  title: sudo used or installed in the image
+  severity: medium
+  check: regex_instruction
+  params: {instructions: [RUN], pattern: '\bsudo\b'}
+  risk: >-
+    sudo in a container usually means the workload needs privilege escalation,
+    which widens what an attacker can do after a compromise.
+  fix: >-
+    Run build steps as root before the USER line, and run the application as a non-root user without sudo.
+  reference: OWASP Docker Security Cheat Sheet
