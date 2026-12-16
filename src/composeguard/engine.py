@@ -58,3 +58,22 @@ def classify(name):
     if COMPOSE_NAME.match(name):
         return "compose"
     return None
+
+
+def discover(path):
+    """Yield (file_path, kind) for scannable files under a path. Symlinks are skipped."""
+    p = Path(path)
+    if p.is_file():
+        kind = classify(p.name)
+        if kind is None and p.suffix.lower() in (".yml", ".yaml"):
+            kind = "compose"  # the user named this file, so trust them
+        if kind:
+            yield p, kind
+        return
+    for root, dirs, files in os.walk(p):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in sorted(files):
+            fp = Path(root) / name
+            kind = classify(name)
+            if kind and not fp.is_symlink():
+                yield fp, kind
