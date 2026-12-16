@@ -37,3 +37,15 @@ def to_text(findings, errors, scanned):
     parts = [str(n) + " " + s for s, n in counts.items()]
     out.append("Scanned " + str(scanned) + " file(s): " + str(len(findings)) + " finding(s) (" + ", ".join(parts) + ")")
     return "\n".join(out).lstrip("\n")
+
+
+def to_json(findings, errors, scanned):
+    return json.dumps(
+        {
+            "scanned_files": scanned,
+            "summary": summarize(findings),
+            "findings": [f.to_dict() for f in findings],
+            "errors": [{"file": f, "message": m} for f, m in errors],
+        },
+        indent=2,
+    )
