@@ -153,3 +153,15 @@
   fix: >-
     Mount only the specific file or subdirectory needed, and add ":ro" if the service only reads it.
   reference: CIS Docker Benchmark, sensitive host directories
+
+- id: DC014
+  title: Kernel security profile disabled
+  severity: high
+  check: list_contains_any
+  params: {key: security_opt, values: ['seccomp:unconfined', 'apparmor:unconfined']}
+  risk: >-
+    Docker's default seccomp and AppArmor profiles block dangerous kernel actions.
+    Turning them off makes a container escape easier.
+  fix: >-
+    Remove the "unconfined" option, or supply a custom profile that allows only what the service needs.
+  reference: OWASP Docker Security Cheat Sheet
