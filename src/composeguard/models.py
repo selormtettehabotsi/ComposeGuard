@@ -15,3 +15,11 @@ class Rule:
     risk: str
     fix: str
     reference: str
+
+
+@dataclass(frozen=True)
+class Hit:
+    """A raw match produced by a check, before rule metadata is attached."""
+    line: Optional[int]
+    target: str  # e.g. the service name or instruction
+    evidence: str
