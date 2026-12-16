@@ -30,3 +30,19 @@ class Instruction:
     line: int
     cmd: str
     args: str
+
+
+_HEREDOC = re.compile(r"<<-?\s*([\"']?)([A-Za-z_]\w*)\1")
+_ESCAPE = re.compile(r"^#\s*escape\s*=\s*(\S)\s*$", re.IGNORECASE)
+_DIRECTIVE = re.compile(r"^#\s*\w+\s*=")
+
+
+def _escape_char(lines):
+    """Read the optional '# escape=`' directive used by Windows Dockerfiles."""
+    for line in lines:
+        if not _DIRECTIVE.match(line.strip()):
+            break
+        m = _ESCAPE.match(line.strip())
+        if m:
+            return m.group(1)
+    return "\\"
