@@ -73,3 +73,21 @@ def test_variable_secret_references_not_flagged(tmp_path):
 def test_base_image_pinning(tmp_path, image, flagged):
     findings, _ = scan_text(tmp_path, "Dockerfile", f"FROM {image}\nUSER app\n")
     assert ("DF002" in ids(findings)) == flagged
+
+
+def test_stage_reference_not_flagged_as_unpinned(tmp_path):
+    text = "FROM alpine:3.20 AS base\nFROM base\nUSER app\n"
+    findings, _ = scan_text(tmp_path, "Dockerfile", text)
+    assert "DF002" not in ids(findings)
+
+
+def test_line_continuation_and_pipe_to_shell(tmp_path):
+    text = "FROM alpine:3.20\nRUN curl -fsSL https://x.example/i.sh \\\n    | sh\nUSER app\n"
+    findings, _ = scan_text(tmp_path, "Dockerfile", text)
+    hit = [f for f in findings if f.rule_id == "DF006"]
+    assert len(hit) == 1 and hit[0].line == 2
+
+
+def test_healthcheck_none_counts_as_missing(tmp_path):
+    findings, _ = scan_text(tmp_path, "Dockerfile", "FROM alpine:3.20\nUSER app\nHEALTHCHECK NONE\n")
+    assert "DF005" in ids(findings)
