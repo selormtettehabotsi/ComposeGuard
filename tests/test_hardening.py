@@ -78,3 +78,12 @@ def test_empty_continuation_line(tmp_path):
 ])
 def test_problem_is_found(tmp_path, body, rule):
     assert rule in service_ids(tmp_path, body)
+
+
+@pytest.mark.parametrize("run", [
+    'bash -c "$(curl -fsSL https://x.example/i.sh)"', "bash <(curl -s https://x.example/i.sh)",
+    "curl -s https://x.example/i.sh | sudo -E bash -", "curl -s https://x.example/i.sh | /bin/sh",
+    "<<EOF\ncurl -s https://x.example/i.sh | sh\nEOF",
+])
+def test_remote_script_forms(tmp_path, run):
+    assert "DF006" in docker_ids(tmp_path, f"FROM alpine:3.20\nRUN {run}\nUSER app\n")
