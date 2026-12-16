@@ -130,8 +130,22 @@ def no_nonroot_user(ctx, params):
     return []
 
 
+def unpinned_base_image(ctx, params):
+    hits, stages = [], set()
+    for ins in ctx.instructions:
+        if ins.cmd != "FROM":
+            continue
+        image, stage = from_parts(ins)
+        if _image_is_unpinned(image, stages):
+            hits.append(Hit(ins.line, "FROM", "base image '" + image + "' is not pinned to a version"))
+        if stage:
+            stages.add(stage)
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
+    "unpinned_base_image": unpinned_base_image,
 }
 
 COMPOSE_CHECKS = {

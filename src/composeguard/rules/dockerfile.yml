@@ -12,3 +12,14 @@
   fix: >-
     Create an unprivileged user and switch to it, for example "RUN useradd -r -u 1001 app" then "USER app".
   reference: CIS Docker Benchmark 4.1
+
+- id: DF002
+  title: Base image is not pinned to a version
+  severity: medium
+  check: unpinned_base_image
+  risk: >-
+    An untagged or "latest" base image changes without notice, so builds are not
+    reproducible and a compromised or broken update can slip in unnoticed.
+  fix: >-
+    Pin an exact version tag, or better a digest, for example "python:3.12.4-slim" or "python@sha256:...".
+  reference: CIS Docker Benchmark 4.2
