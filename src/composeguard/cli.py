@@ -35,3 +35,38 @@ def build_parser(prog="composeguard"):
     sub.add_parser("rules", help="list every rule")
     sub.add_parser("install-plugin", help='make "docker composeguard" work on this computer')
     return p
+
+
+def _check(args, rules):
+    ignored = {i.strip().upper() for group in args.ignore for i in group.split(",") if i.strip()}
+    unknown = ignored - {r.id for r in rules}
+    if unknown:
+        print("unknown rule ID: " + ", ".join(sorted(unknown)), file=sys.stderr)
+        return 2
+    if not Path(args.path).exists():
+        print("path not found: " + args.path, file=sys.stderr)
+        return 2
+
+    findings, errors, scanned = scan_path(args.path, [r for r in rules if r.id not in ignored])
+    if scanned == 0:
+        print("no Dockerfiles or compose files found in " + args.path, file=sys.stderr)
+        return 2
+    # The exit code looks at every finding, including ones --min-severity hides.
+    worst = max((SEVERITY_ORDER[f.severity] for f in findings), default=0)
+    floor = SEVERITY_ORDER[args.min_severity]
+    shown = [f for f in findings if SEVERITY_ORDER[f.severity] >= floor]
+    report = {"json": to_json, "html": to_html, "text": to_text}[args.format](shown, errors, scanned)
+    if args.output:
+        try:
+            Path(args.output).write_text(report + "\n", encoding="utf-8")
+        except OSError as exc:
+            print("cannot write report: " + str(exc), file=sys.stderr)
+            return 2
+    else:
+        print(report)
+
+    if args.fail_on == "never":
+        return 0
+    if worst >= SEVERITY_ORDER[args.fail_on]:
+        return 1
+    return 2 if errors else 0  # a file that could not be checked must not look clean
