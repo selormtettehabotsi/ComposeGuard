@@ -119,3 +119,13 @@ def test_compose_line_numbers_reported(tmp_path):
     findings, _ = scan_text(tmp_path, "docker-compose.yml", text)
     priv = [f for f in findings if f.rule_id == "DC001"][0]
     assert priv.line == 4
+
+
+def test_invalid_yaml_reports_error_not_crash(tmp_path):
+    findings, err = scan_text(tmp_path, "docker-compose.yml", "services: [unclosed\n")
+    assert findings == [] and err and "invalid YAML" in err
+
+
+def test_non_mapping_compose_reports_error(tmp_path):
+    _, err = scan_text(tmp_path, "docker-compose.yml", "- just\n- a list\n")
+    assert err
