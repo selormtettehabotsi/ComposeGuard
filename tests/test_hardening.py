@@ -112,3 +112,28 @@ def test_image_tag_from_variable(tmp_path, image, flagged):
 ])
 def test_safe_setting_is_not_flagged(tmp_path, body, rule):
     assert rule not in service_ids(tmp_path, body)
+
+
+def test_user_and_healthcheck_inherited_from_earlier_stage(tmp_path):
+    text = "FROM alpine:3.20 AS Base\nUSER app\nHEALTHCHECK CMD true\nFROM base\nRUN true\n"
+    assert not {"DF001", "DF002", "DF005"} & docker_ids(tmp_path, text)
+
+
+def test_user_in_unrelated_stage_does_not_count(tmp_path):
+    assert "DF001" in docker_ids(tmp_path, "FROM alpine:3.20 AS build\nUSER app\nFROM alpine:3.20\n")
+
+
+def test_heredoc_body_is_not_read_as_instructions(tmp_path):
+    text = "FROM alpine:3.20\nCOPY <<EOF /notes\nUSER app\nADD https://x.example/y /z\nEOF\n"
+    ids = docker_ids(tmp_path, text)
+    assert "DF001" in ids and "DF004" not in ids
+
+
+def test_add_with_checksum_is_accepted(tmp_path):
+    text = "FROM alpine:3.20\nADD --checksum=sha256:abc https://x.example/y /z\nUSER app\n"
+    assert "DF004" not in docker_ids(tmp_path, text)
+
+
+def test_windows_escape_directive(tmp_path):
+    text = "# escape=`\nFROM windows:1\nCOPY a C:\\\nUSER app\n"
+    assert "DF001" not in docker_ids(tmp_path, text)
