@@ -31,3 +31,19 @@ def _as_list(value):
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
+
+
+_VARIABLE = re.compile(r"\$\{(\w+)(?:(:?[-?+])([^{}]*))?\}")
+
+
+def resolve_defaults(value):
+    """Replace ${VAR:-default} with its default, and other references with $VAR."""
+    text = _text(value)
+    for _ in range(5):  # nested defaults are resolved from the inside out
+        new = _VARIABLE.sub(
+            lambda m: m.group(3) if m.group(2) in ("-", ":-") else "$" + m.group(1), text
+        )
+        if new == text:
+            break
+        text = new
+    return text
