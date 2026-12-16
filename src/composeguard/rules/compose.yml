@@ -69,3 +69,15 @@
   fix: >-
     Drop all capabilities with cap_drop and add back only the specific ones the service requires.
   reference: CIS Docker Benchmark 5.3
+
+- id: DC007
+  title: Host process or IPC namespace shared
+  severity: high
+  check: key_equals
+  params: {key: [pid, ipc, userns_mode], value: host}
+  risk: >-
+    Sharing a host namespace removes a layer of isolation. With the host PID
+    namespace, for example, the container can see every process on the host.
+  fix: >-
+    Remove the setting so that the container gets its own namespace.
+  reference: CIS Docker Benchmark, host namespace sharing
