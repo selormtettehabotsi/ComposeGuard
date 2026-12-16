@@ -46,3 +46,30 @@ def test_secure_samples_have_no_findings():
     findings, errors, scanned = scan_path(ROOT / "samples/secure", RULES)
     assert scanned == 2 and errors == []
     assert findings == []
+
+
+# ----------------------------------------------------- Dockerfile edge cases
+def test_multistage_only_final_stage_user_counts(tmp_path):
+    text = "FROM golang:1.22 AS build\nRUN go build\nFROM alpine:3.20\nUSER app\nHEALTHCHECK CMD true\n"
+    findings, _ = scan_text(tmp_path, "Dockerfile", text)
+    assert "DF001" not in ids(findings)
+
+
+def test_explicit_root_user_flagged(tmp_path):
+    findings, _ = scan_text(tmp_path, "Dockerfile", "FROM alpine:3.20\nUSER root\n")
+    assert "DF001" in ids(findings)
+
+
+def test_variable_secret_references_not_flagged(tmp_path):
+    text = "FROM alpine:3.20\nARG TOKEN\nENV DB_PASSWORD=${DB_PASSWORD}\nUSER app\n"
+    findings, _ = scan_text(tmp_path, "Dockerfile", text)
+    assert "DF003" not in ids(findings)
+
+
+@pytest.mark.parametrize("image, flagged", [
+    ("python:3.12.4-slim", False), ("python:latest", True), ("python", True),
+    ("python@sha256:" + "a" * 64, False), ("scratch", False), ("registry.local:5000/app", True),
+])
+def test_base_image_pinning(tmp_path, image, flagged):
+    findings, _ = scan_text(tmp_path, "Dockerfile", f"FROM {image}\nUSER app\n")
+    assert ("DF002" in ids(findings)) == flagged
