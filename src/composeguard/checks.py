@@ -52,3 +52,24 @@ def resolve_defaults(value):
 def redact(text):
     """Hide passwords inside URLs so a report never repeats them."""
     return URL_PASSWORD.sub(lambda m: m.group(0).replace(":" + m.group(1) + "@", ":***@"), text)
+
+
+def _is_literal(value):
+    """True for a hardcoded value, False for empty values or variable references."""
+    v = resolve_defaults(value).strip().strip("\"'")
+    return bool(v) and (v.startswith("$$") or not v.startswith("$"))
+
+
+def _is_secret_literal(key, value):
+    """True when key looks like a secret name and the value is a hardcoded literal.
+
+    Keys ending in _FILE and values that point to a secret file (for example
+    /run/secrets/db-password) are the recommended pattern, so they are not flagged.
+    """
+    key = str(key)
+    if not SECRET_NAME.search(key) or key.upper().endswith("_FILE") or SETTING_NAME.search(key):
+        return False
+    if not _is_literal(value):
+        return False
+    v = resolve_defaults(value).strip().strip("\"'")
+    return v.lower() not in SWITCH_VALUES and not v.startswith(SECRET_FILE_PREFIXES)
