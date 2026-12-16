@@ -98,3 +98,10 @@ Most compose findings are the low-severity DC008 and DC009. Files, method and ra
 - Secret values are not printed for the problems it detects. Reports name the variable only.
 - The HTML report has no scripts, escapes all content and sets a strict Content-Security-Policy. If you host it,
   send `frame-ancestors` as an HTTP header, because a meta tag cannot set it.
+
+## Limits
+
+- DC008 can be a false alarm when the image already sets a non-root user. Compose files do not show this.
+- `extends`, `include`, profiles and values from `.env` files are not resolved. Each file is checked alone.
+- Build arguments used in `FROM` lines are not resolved.
+- It covers fewer Dockerfile style checks than Hadolint.
