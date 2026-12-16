@@ -79,3 +79,15 @@ To check pull requests automatically, copy [docs/ci-example.yml](docs/ci-example
 
 Rules are YAML files in `src/composeguard/rules/`. See [CONTRIBUTING.md](CONTRIBUTING.md) to add one.
 CIS section numbers follow common numbering, so check them against the benchmark version you cite.
+
+## Evaluation
+
+composeguard was run on 28 real files (13 compose files, 15 Dockerfiles) from four public projects.
+
+- **Compose files:** 83 findings. Trivy 0.76.1, Checkov 3.4.0 and Hadolint 2.15.1 reported none on the same files.
+- **Dockerfiles:** in version 0.2.0, the root user, missing HEALTHCHECK and unpinned image findings matched
+  Trivy and Checkov on exactly the same files.
+- **False alarms:** in version 0.2.0, 5 of 53 findings that could be verified were wrong, and the rule was then fixed.
+  The author did the review on the same files used for tuning, so expect a higher rate on new files.
+
+Most compose findings are the low-severity DC008 and DC009. Files, method and raw outputs are in [evaluation/](evaluation/).
