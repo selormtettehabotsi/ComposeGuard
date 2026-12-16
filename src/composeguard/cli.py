@@ -70,3 +70,22 @@ def _check(args, rules):
     if worst >= SEVERITY_ORDER[args.fail_on]:
         return 1
     return 2 if errors else 0  # a file that could not be checked must not look clean
+
+
+def main(argv=None, prog="composeguard"):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")  # older Windows consoles are not UTF-8
+    args = build_parser(prog).parse_args(argv)
+    if args.command == "install-plugin":
+        from .plugin import install
+        return install()
+    try:
+        rules = load_rules()
+    except RuleError as exc:
+        print("rule error: " + str(exc), file=sys.stderr)
+        return 2
+    if args.command == "rules":
+        for r in sorted(rules, key=lambda r: r.id):
+            print(r.id + "  " + r.severity.upper().ljust(8) + "  " + r.title)
+        return 0
+    return _check(args, rules)
