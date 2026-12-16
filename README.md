@@ -49,3 +49,33 @@ Every command works as `composeguard ...` or `docker composeguard ...`.
 Exit codes: 0 no finding at the `--fail-on` level, 1 findings at that level, 2 usage error or a file that could not be checked.
 
 To check pull requests automatically, copy [docs/ci-example.yml](docs/ci-example.yml).
+
+## Rules (22)
+
+| ID | Problem | Severity |
+|----|---------|----------|
+| DC001 | Privileged container | Critical |
+| DC002 | Docker socket mounted into a container | Critical |
+| DC003 | Host network mode | High |
+| DC004 | Secret hardcoded in environment | High |
+| DC005 | Sensitive port published on all interfaces | High |
+| DC006 | Dangerous Linux capabilities added | High |
+| DC007 | Host process or IPC namespace shared | High |
+| DC008 | No non-root user set for the service | Low |
+| DC009 | no-new-privileges not set | Low |
+| DC010 | Service explicitly runs as root | High |
+| DC011 | Image is not pinned to a version | Medium |
+| DC012 | Entire host filesystem mounted | Critical |
+| DC013 | Sensitive host directory mounted as writable | High |
+| DC014 | Kernel security profile disabled | High |
+| DF001 | Container runs as root | High |
+| DF002 | Base image is not pinned to a version | Medium |
+| DF003 | Secret hardcoded in ENV or ARG | High |
+| DF004 | ADD used with a remote URL | Medium |
+| DF005 | No HEALTHCHECK defined | Low |
+| DF006 | Remote script piped into a shell | High |
+| DF007 | sudo used or installed in the image | Medium |
+| DF008 | SSH port 22 exposed | Medium |
+
+Rules are YAML files in `src/composeguard/rules/`. See [CONTRIBUTING.md](CONTRIBUTING.md) to add one.
+CIS section numbers follow common numbering, so check them against the benchmark version you cite.
