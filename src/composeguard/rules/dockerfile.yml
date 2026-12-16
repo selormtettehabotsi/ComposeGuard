@@ -59,3 +59,15 @@
   fix: >-
     Add a HEALTHCHECK instruction that tests the application, for example an HTTP request to a status endpoint.
   reference: CIS Docker Benchmark 4.6
+
+- id: DF006
+  title: Remote script piped into a shell
+  severity: high
+  check: regex_instruction
+  params: {instructions: [RUN], pattern: '(curl|wget)\b[^|;&]*\|\s*(sudo\s+(-\w+\s+)*)?(/\S*/)?(ba|z|da)?sh\b|\b(ba|z|da)?sh\s+(-\w+\s+)*"?(\$\(|<\()\s*(curl|wget)\b'}
+  risk: >-
+    Running a downloaded script without checking it executes whatever the server
+    returns at build time, including malicious changes.
+  fix: >-
+    Download the file, verify its checksum or signature, then run it in a separate step.
+  reference: OWASP Docker Security Cheat Sheet
