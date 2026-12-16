@@ -91,3 +91,31 @@ def test_line_continuation_and_pipe_to_shell(tmp_path):
 def test_healthcheck_none_counts_as_missing(tmp_path):
     findings, _ = scan_text(tmp_path, "Dockerfile", "FROM alpine:3.20\nUSER app\nHEALTHCHECK NONE\n")
     assert "DF005" in ids(findings)
+
+
+# ------------------------------------------------------- compose edge cases
+@pytest.mark.parametrize("port, flagged", [
+    ("5432:5432", True), ("0.0.0.0:6379:6379", True), ("127.0.0.1:5432:5432", False),
+    ("[::1]:5432:5432", False), ("5432", True), ("8080:80", False), ("3306:3306/tcp", True),
+])
+def test_sensitive_port_publishing(tmp_path, port, flagged):
+    text = f'services:\n  db:\n    image: postgres:16.3\n    user: "999"\n    security_opt: ["no-new-privileges:true"]\n    ports:\n      - "{port}"\n'
+    findings, _ = scan_text(tmp_path, "docker-compose.yml", text)
+    assert ("DC005" in ids(findings)) == flagged
+
+
+def test_compose_dict_environment_and_long_port_syntax(tmp_path):
+    text = (
+        "services:\n  api:\n    image: api:1.0\n    user: '1'\n    security_opt: ['no-new-privileges:true']\n"
+        "    environment:\n      API_KEY: abc123\n      MODE: prod\n"
+        "    ports:\n      - target: 6379\n        published: 6379\n"
+    )
+    findings, _ = scan_text(tmp_path, "docker-compose.yml", text)
+    assert {"DC004", "DC005"} <= set(ids(findings))
+
+
+def test_compose_line_numbers_reported(tmp_path):
+    text = "services:\n  web:\n    image: app:1.0\n    privileged: true\n"
+    findings, _ = scan_text(tmp_path, "docker-compose.yml", text)
+    priv = [f for f in findings if f.rule_id == "DC001"][0]
+    assert priv.line == 4
