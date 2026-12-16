@@ -100,3 +100,9 @@ def _image_is_unpinned(image, known_stages=()):
 
 def _is_root(user):
     return resolve_defaults(user).split(":", 1)[0].strip().lower() in ROOT_USERS
+
+
+class DockerfileCtx:
+    def __init__(self, instructions):
+        self.instructions = instructions
+        self.final, self.final_line = final_stage(instructions)
