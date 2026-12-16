@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "composeguard"
+description = "Find security problems in docker-compose files and Dockerfiles, with plain-English fixes"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Selorm Tetteh-Abotsi" }]
+keywords = ["docker", "docker-compose", "security", "scanner", "devsecops"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+dependencies = ["PyYAML>=6.0"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/selormtettehabotsi/composeguard"
+Issues = "https://github.com/selormtettehabotsi/composeguard/issues"
+
+[project.scripts]
+composeguard = "composeguard.cli:main"
+docker-composeguard = "composeguard.plugin:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "composeguard.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+composeguard = ["rules/*.yml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
