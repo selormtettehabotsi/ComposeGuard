@@ -156,10 +156,21 @@ def secret_assignment_dockerfile(ctx, params):
     return hits
 
 
+def regex_instruction(ctx, params):
+    wanted = {c.upper() for c in params["instructions"]}
+    pattern = re.compile(params["pattern"], re.IGNORECASE)
+    return [
+        Hit(i.line, i.cmd, redact(i.cmd + " " + " ".join(i.args.split()))[:100])
+        for i in ctx.instructions
+        if i.cmd in wanted and pattern.search(i.args)
+    ]
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "unpinned_base_image": unpinned_base_image,
     "secret_assignment": secret_assignment_dockerfile,
+    "regex_instruction": regex_instruction,
 }
 
 COMPOSE_CHECKS = {

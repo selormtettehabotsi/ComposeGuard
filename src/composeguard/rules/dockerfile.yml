@@ -35,3 +35,15 @@
   fix: >-
     Pass secrets at runtime (environment injection, Docker secrets or a secrets manager) and keep them out of the image.
   reference: CIS Docker Benchmark 4.10
+
+- id: DF004
+  title: ADD used with a remote URL
+  severity: medium
+  check: regex_instruction
+  params: {instructions: [ADD], pattern: '^(?!.*--checksum=).*(?:^|\s)https?://'}
+  risk: >-
+    ADD downloads content with no integrity check, so a tampered or hijacked URL
+    puts untrusted files straight into your image.
+  fix: >-
+    Use COPY for local files. For downloads, use curl or wget in a RUN step and verify a checksum, or use ADD with --checksum.
+  reference: CIS Docker Benchmark 4.9
