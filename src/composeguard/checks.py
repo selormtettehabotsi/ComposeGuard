@@ -18,3 +18,16 @@ SECRET_FILE_PREFIXES = ("/run/secrets/", "/var/run/secrets/", "file://")
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
 URL_PASSWORD = re.compile(r"[a-z][a-z0-9+.-]*://[^\s/:@]*:([^\s@]+)@", re.IGNORECASE)
 ROOT_USERS = {"root", "0"}
+
+
+# ---------------------------------------------------------------- helpers
+def _text(value):
+    """String form of a scalar. Lists, mappings and None become an empty string."""
+    return "" if value is None or isinstance(value, (list, dict, set, tuple)) else str(value)
+
+
+def _as_list(value):
+    """Treat a single value as a one-item list, so malformed files do not crash a check."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
