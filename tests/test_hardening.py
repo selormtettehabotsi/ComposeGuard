@@ -162,3 +162,32 @@ def test_file_saved_with_bom(tmp_path):
     (tmp_path / "Dockerfile").write_text("\ufeffFROM alpine\nUSER app\n", encoding="utf-8")
     findings, _ = scan_file(tmp_path / "Dockerfile", "dockerfile", RULES)
     assert "DF002" in {f.rule_id for f in findings}
+
+
+# ----------------------------------------------------------------- CLI
+def test_unreadable_file_does_not_look_clean(tmp_path, capsys):
+    (tmp_path / "compose.yml").write_text("services: [oops\n", encoding="utf-8")
+    assert main(["check", str(tmp_path)]) == 2
+
+
+def test_hidden_findings_still_fail_the_build(tmp_path, capsys):
+    (tmp_path / "Dockerfile").write_text("FROM alpine\nUSER app\n", encoding="utf-8")
+    assert main(["check", str(tmp_path), "--min-severity", "critical", "--fail-on", "medium"]) == 1
+
+
+def test_ignore(tmp_path, capsys):
+    (tmp_path / "Dockerfile").write_text("FROM alpine:3.20\n", encoding="utf-8")
+    assert main(["check", str(tmp_path)]) == 1
+    assert main(["check", str(tmp_path), "--ignore", "df001,DF005"]) == 0
+    assert main(["check", str(tmp_path), "--ignore", "DF999"]) == 2
+
+
+def test_named_yaml_file_is_scanned_whatever_its_name(tmp_path, capsys):
+    (tmp_path / "stack.yml").write_text("services:\n  a:\n    privileged: true\n", encoding="utf-8")
+    assert main(["check", str(tmp_path / "stack.yml")]) == 1
+    assert main(["check", str(tmp_path / "missing.yml")]) == 2
+
+
+def test_rules_command(capsys):
+    assert main(["rules"]) == 0
+    assert len(capsys.readouterr().out.splitlines()) == len(RULES)
