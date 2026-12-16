@@ -22,3 +22,15 @@
   fix: >-
     Avoid mounting the socket. If it is unavoidable, use a restricted socket proxy and mount it read-only.
   reference: CIS Docker Benchmark 5.31
+
+- id: DC003
+  title: Host network mode
+  severity: high
+  check: key_equals
+  params: {key: network_mode, value: host}
+  risk: >-
+    The container shares the host network stack, which removes network isolation
+    and exposes every host service to it.
+  fix: >-
+    Use a user-defined bridge network and publish only the ports that are needed.
+  reference: CIS Docker Benchmark 5.9
