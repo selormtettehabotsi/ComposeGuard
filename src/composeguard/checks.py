@@ -47,3 +47,8 @@ def resolve_defaults(value):
             break
         text = new
     return text
+
+
+def redact(text):
+    """Hide passwords inside URLs so a report never repeats them."""
+    return URL_PASSWORD.sub(lambda m: m.group(0).replace(":" + m.group(1) + "@", ":***@"), text)
