@@ -87,3 +87,12 @@ def test_problem_is_found(tmp_path, body, rule):
 ])
 def test_remote_script_forms(tmp_path, run):
     assert "DF006" in docker_ids(tmp_path, f"FROM alpine:3.20\nRUN {run}\nUSER app\n")
+
+
+@pytest.mark.parametrize("image, flagged", [
+    ("${IMG?unset}:${TAG-latest}", True), ("${IMG}:latest", True), ("app:${TAG:-1.2}", False),
+    ("${IMG}", False), ("app:${TAG}", False), ("${REG}/app", True),
+])
+def test_image_tag_from_variable(tmp_path, image, flagged):
+    findings, _ = scan(tmp_path, "compose.yml", "services:\n  a:\n    image: " + image + "\n")
+    assert ("DC011" in {f.rule_id for f in findings}) == flagged
