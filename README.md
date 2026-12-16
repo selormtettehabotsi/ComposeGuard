@@ -15,3 +15,15 @@ containers: exposed databases, hardcoded passwords, root users, a mounted Docker
 alongside an image scanner, not instead of one.
 
 composeguard is an independent project. It is not made or endorsed by Docker, Inc.
+
+## Install
+
+You need Python 3.10 or newer.
+
+    pip install git+https://github.com/selormtettehabotsi/composeguard.git
+    composeguard install-plugin      # optional: adds the "docker composeguard" command
+
+Or run it from a Docker image that you build yourself:
+
+    docker build -t composeguard https://github.com/selormtettehabotsi/composeguard.git
+    docker run --rm -v "$PWD:/work:ro" composeguard
