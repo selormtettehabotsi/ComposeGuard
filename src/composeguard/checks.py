@@ -1,0 +1,20 @@
+"""Check implementations. Each check takes (ctx, params) and returns a list of Hit.
+
+Rules in rules/*.yml choose a check by name and supply parameters, so adding a
+rule that reuses an existing check needs no Python code.
+"""
+import re
+
+from .models import Hit
+from .parsers import final_stage, from_parts, parse_kv
+
+SECRET_NAME = re.compile(
+    r"(PASSWORD|PASSWD|SECRET|TOKEN|API[_-]?KEY|PRIVATE[_-]?KEY|ACCESS[_-]?KEY)", re.IGNORECASE
+)
+# Settings about a secret rather than the secret itself, e.g. TOKEN_EXPIRE_MINUTES=30.
+SETTING_NAME = re.compile(r"(EXPIR\w*|TTL|LENGTH|MINUTES|SECONDS|HOURS|DAYS)$", re.IGNORECASE)
+SWITCH_VALUES = {"true", "false", "yes", "no", "on", "off"}
+SECRET_FILE_PREFIXES = ("/run/secrets/", "/var/run/secrets/", "file://")
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+URL_PASSWORD = re.compile(r"[a-z][a-z0-9+.-]*://[^\s/:@]*:([^\s@]+)@", re.IGNORECASE)
+ROOT_USERS = {"root", "0"}
