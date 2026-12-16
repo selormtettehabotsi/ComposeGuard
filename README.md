@@ -91,3 +91,10 @@ composeguard was run on 28 real files (13 compose files, 15 Dockerfiles) from fo
   The author did the review on the same files used for tuning, so expect a higher rate on new files.
 
 Most compose findings are the low-severity DC008 and DC009. Files, method and raw outputs are in [evaluation/](evaluation/).
+
+## Safety
+
+- It only reads files. It uses no network and never runs anything it scans.
+- Secret values are not printed for the problems it detects. Reports name the variable only.
+- The HTML report has no scripts, escapes all content and sets a strict Content-Security-Policy. If you host it,
+  send `frame-ancestors` as an HTTP header, because a meta tag cannot set it.
