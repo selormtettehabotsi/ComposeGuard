@@ -85,3 +85,14 @@ def _secret_evidence(key, value):
     if match and _is_literal(match.group(1)):
         return "password inside the URL in '" + str(key) + "'"
     return None
+
+
+def _image_is_unpinned(image, known_stages=()):
+    """Return True when an image reference has no tag, or uses the latest tag."""
+    image = resolve_defaults(image).strip()
+    if not image or image.lower() == "scratch" or image.lower() in known_stages or "@" in image:
+        return False
+    name, colon, tag = image.rsplit("/", 1)[-1].partition(":")
+    if colon:
+        return tag.lower() == "latest"
+    return "$" not in name  # a variable may contain the tag, so give it the benefit of the doubt
