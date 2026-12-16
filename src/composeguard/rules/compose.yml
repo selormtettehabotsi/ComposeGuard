@@ -127,3 +127,15 @@
   fix: >-
     Set "user" to an unprivileged UID:GID, for example user "1001:1001", after checking file permissions.
   reference: CIS Docker Benchmark 4.1
+
+- id: DC012
+  title: Entire host filesystem mounted
+  severity: critical
+  check: volume_source_matches
+  params: {pattern: '^/+$'}
+  risk: >-
+    Mounting "/" gives the container the host's files, including password hashes
+    and SSH keys. If it is writable, the container can take over the host.
+  fix: >-
+    Mount only the specific directory the service needs, read-only where possible.
+  reference: CIS Docker Benchmark, sensitive host directories
