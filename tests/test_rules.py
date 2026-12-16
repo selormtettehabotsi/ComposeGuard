@@ -129,3 +129,23 @@ def test_invalid_yaml_reports_error_not_crash(tmp_path):
 def test_non_mapping_compose_reports_error(tmp_path):
     _, err = scan_text(tmp_path, "docker-compose.yml", "- just\n- a list\n")
     assert err
+
+
+# ------------------------------------------------------------------- CLI
+def test_cli_json_output_and_exit_code(capsys):
+    code = main(["check", str(ROOT / "samples/insecure"), "--format", "json"])
+    data = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert data["summary"]["critical"] >= 2 and data["scanned_files"] == 2
+
+
+def test_cli_secure_exit_zero(capsys):
+    assert main(["check", str(ROOT / "samples/secure")]) == 0
+
+
+def test_cli_fail_on_never(capsys):
+    assert main(["check", str(ROOT / "samples/insecure"), "--fail-on", "never"]) == 0
+
+
+def test_cli_no_files_exit_two(tmp_path, capsys):
+    assert main(["check", str(tmp_path)]) == 2
