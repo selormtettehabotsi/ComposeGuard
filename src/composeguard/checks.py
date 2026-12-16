@@ -130,6 +130,14 @@ def no_nonroot_user(ctx, params):
     return []
 
 
+def missing_instruction(ctx, params):
+    want = params["instruction"].upper()
+    present = [i for i in ctx.final if i.cmd == want]
+    if present and present[-1].args.strip().upper() != "NONE":
+        return []
+    return [Hit(ctx.final_line, "final stage", "no " + want + " instruction")]
+
+
 def unpinned_base_image(ctx, params):
     hits, stages = [], set()
     for ins in ctx.instructions:
@@ -168,6 +176,7 @@ def regex_instruction(ctx, params):
 
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
+    "missing_instruction": missing_instruction,
     "unpinned_base_image": unpinned_base_image,
     "secret_assignment": secret_assignment_dockerfile,
     "regex_instruction": regex_instruction,

@@ -47,3 +47,15 @@
   fix: >-
     Use COPY for local files. For downloads, use curl or wget in a RUN step and verify a checksum, or use ADD with --checksum.
   reference: CIS Docker Benchmark 4.9
+
+- id: DF005
+  title: No HEALTHCHECK defined
+  severity: low
+  check: missing_instruction
+  params: {instruction: HEALTHCHECK}
+  risk: >-
+    Without a health check, Docker cannot tell that the app has hung or failed,
+    so broken containers can keep serving traffic.
+  fix: >-
+    Add a HEALTHCHECK instruction that tests the application, for example an HTTP request to a status endpoint.
+  reference: CIS Docker Benchmark 4.6
