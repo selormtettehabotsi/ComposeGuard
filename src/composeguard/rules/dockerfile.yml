@@ -1,0 +1,14 @@
+# Dockerfile rules. Each rule selects a check and supplies parameters.
+# References follow the commonly cited CIS Docker Benchmark numbering; verify
+# the section numbers against the benchmark version you cite.
+- id: DF001
+  title: Container runs as root
+  severity: high
+  check: no_nonroot_user
+  risk: >-
+    Without a non-root USER, the application runs as root inside the container.
+    If an attacker exploits the app, they start with full privileges, which makes
+    container escape and file tampering easier.
+  fix: >-
+    Create an unprivileged user and switch to it, for example "RUN useradd -r -u 1001 app" then "USER app".
+  reference: CIS Docker Benchmark 4.1

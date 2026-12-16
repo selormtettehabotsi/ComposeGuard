@@ -119,7 +119,19 @@ class ComposeCtx:
         return self.lines.get(("services", service, key)) or self.lines.get(("services", service))
 
 
+# ------------------------------------------------------- Dockerfile checks
+def no_nonroot_user(ctx, params):
+    users = [i for i in ctx.final if i.cmd == "USER"]
+    if not users:
+        return [Hit(ctx.final_line, "final stage", "no USER instruction, container runs as root")]
+    last = users[-1]
+    if _is_root(last.args):
+        return [Hit(last.line, "USER", "last USER instruction is " + last.args.strip())]
+    return []
+
+
 DOCKERFILE_CHECKS = {
+    "no_nonroot_user": no_nonroot_user,
 }
 
 COMPOSE_CHECKS = {
