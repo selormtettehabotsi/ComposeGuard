@@ -98,3 +98,29 @@ def from_parts(ins):
     image = tokens[0] if tokens else ""
     stage = tokens[2].lower() if len(tokens) >= 3 and tokens[1].upper() == "AS" else None
     return image, stage
+
+
+def final_stage(instructions):
+    """Return (instructions, from_line) for the last build stage.
+
+    When the last stage is built on an earlier stage ("FROM base"), the earlier
+    stage's instructions come first, because settings such as USER are inherited.
+    """
+    stages, names = [], {}
+    for ins in instructions:
+        if ins.cmd == "FROM":
+            image, name = from_parts(ins)
+            parent = names.get(image.lower())
+            stages.append((parent, [ins]))
+            if name:
+                names[name] = len(stages) - 1
+        elif stages:
+            stages[-1][1].append(ins)
+    if not stages:
+        return list(instructions), instructions[0].line
+    chain, idx = [], len(stages) - 1
+    while idx is not None:  # a parent always comes earlier, so this ends
+        parent, body = stages[idx]
+        chain.append(body)
+        idx = parent
+    return [ins for body in reversed(chain) for ins in body], stages[-1][1][0].line
