@@ -96,3 +96,19 @@ def test_remote_script_forms(tmp_path, run):
 def test_image_tag_from_variable(tmp_path, image, flagged):
     findings, _ = scan(tmp_path, "compose.yml", "services:\n  a:\n    image: " + image + "\n")
     assert ("DC011" in {f.rule_id for f in findings}) == flagged
+
+
+# ------------------------------------------------------- false alarms
+@pytest.mark.parametrize("body, rule", [
+    ("user: ${UID:?set me}", "DC010"), ('user: "1001"', "DC010"),
+    ("environment:\n  DB_PASSWORD: ${DB_PASSWORD:?required}", "DC004"),
+    ("environment:\n  DB_PASSWORD: ${DB_PASSWORD:-}", "DC004"),
+    ("environment:\n  DATABASE_URL: postgres://admin:${PW}@db/app", "DC004"),
+    ("environment:\n  ACCESS_TOKEN_EXPIRE_MINUTES: 30", "DC004"),
+    ('environment:\n  MYSQL_RANDOM_ROOT_PASSWORD: "yes"', "DC004"),
+    ('ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]', "DC005"), ('ports: ["8000-8010:8000-8010"]', "DC005"),
+    ('volumes: ["/etc/localtime:/etc/localtime:ro"]', "DC013"), ('volumes: ["/proc:/host/proc:ro"]', "DC013"),
+    ('volumes: ["/data"]', "DC012"), ("pid: service:web", "DC007"),
+])
+def test_safe_setting_is_not_flagged(tmp_path, body, rule):
+    assert rule not in service_ids(tmp_path, body)
