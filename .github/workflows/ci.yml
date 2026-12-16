@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install ".[dev]"
+      - run: pytest -q
+      - name: Secure samples must pass
+        run: composeguard check samples/secure --fail-on low
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image and scan the secure samples with it
+        run: |
+          docker build -t composeguard .
+          docker run --rm -v "$PWD/samples/secure:/work:ro" composeguard
+      - name: Run as a Docker CLI plugin
+        run: |
+          pip install .
+          composeguard install-plugin
+          docker composeguard check samples/secure
