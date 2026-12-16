@@ -105,3 +105,10 @@ Most compose findings are the low-severity DC008 and DC009. Files, method and ra
 - `extends`, `include`, profiles and values from `.env` files are not resolved. Each file is checked alone.
 - Build arguments used in `FROM` lines are not resolved.
 - It covers fewer Dockerfile style checks than Hadolint.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Files in `evaluation/testset/` keep their original licences, in `evaluation/licenses/`.
+
+Built by Selorm Tetteh-Abotsi. It started as a project for the CyberFox Society Cybersecurity Research &
+Development Internship.
