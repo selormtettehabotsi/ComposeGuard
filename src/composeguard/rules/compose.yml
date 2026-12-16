@@ -1,0 +1,12 @@
+# docker-compose rules.
+- id: DC001
+  title: Privileged container
+  severity: critical
+  check: key_equals
+  params: {key: privileged, value: true}
+  risk: >-
+    A privileged container has almost the same access to the host as root on the
+    host itself. A compromise of the container can become a compromise of the machine.
+  fix: >-
+    Remove "privileged: true" and grant only the specific capabilities or devices the service needs.
+  reference: CIS Docker Benchmark 5.4

@@ -174,6 +174,19 @@ def regex_instruction(ctx, params):
     ]
 
 
+# ---------------------------------------------------------- Compose checks
+def key_equals(ctx, params):
+    """Flag services where any of the given keys has the given value."""
+    keys, expected = _as_list(params["key"]), str(params["value"]).lower()
+    hits = []
+    for name, svc in ctx.services.items():
+        for key in keys:
+            actual = resolve_defaults(svc.get(key))
+            if actual.strip().lower() == expected:
+                hits.append(Hit(ctx.line(name, key), name, key + ": " + actual))
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "missing_instruction": missing_instruction,
@@ -183,4 +196,5 @@ DOCKERFILE_CHECKS = {
 }
 
 COMPOSE_CHECKS = {
+    "key_equals": key_equals,
 }
