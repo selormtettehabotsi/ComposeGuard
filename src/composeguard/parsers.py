@@ -90,3 +90,11 @@ def parse_dockerfile(text):
     if not out:
         raise ParseError("no instructions found")
     return out
+
+
+def from_parts(ins):
+    """Return (image, stage_name) for a FROM instruction. stage_name is lower case or None."""
+    tokens = [t for t in ins.args.split() if not t.startswith("--")]
+    image = tokens[0] if tokens else ""
+    stage = tokens[2].lower() if len(tokens) >= 3 and tokens[1].upper() == "AS" else None
+    return image, stage
