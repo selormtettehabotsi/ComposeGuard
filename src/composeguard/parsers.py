@@ -124,3 +124,23 @@ def final_stage(instructions):
         chain.append(body)
         idx = parent
     return [ins for body in reversed(chain) for ins in body], stages[-1][1][0].line
+
+
+def parse_kv(args):
+    """Parse ENV/ARG arguments into (key, value) pairs. value is None when absent."""
+    args = args.strip()
+    if not args:
+        return []
+    first = args.split(None, 1)[0]
+    if "=" in first:
+        try:
+            tokens = shlex.split(args, posix=True)
+        except ValueError:
+            tokens = args.split()
+        pairs = []
+        for tok in tokens:
+            k, sep, v = tok.partition("=")
+            pairs.append((k, v if sep else None))
+        return pairs
+    parts = args.split(None, 1)
+    return [(parts[0], parts[1] if len(parts) > 1 else None)]
