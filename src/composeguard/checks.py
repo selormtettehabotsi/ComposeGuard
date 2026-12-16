@@ -187,6 +187,29 @@ def key_equals(ctx, params):
     return hits
 
 
+def _volume(entry):
+    """Return (source, read_only) for a short or long form volume entry."""
+    if isinstance(entry, dict):
+        return resolve_defaults(entry.get("source")), entry.get("read_only") is True
+    parts = resolve_defaults(entry).split(":")
+    if len(parts) < 2:
+        return "", False  # only a container path: an anonymous volume
+    return parts[0], len(parts) > 2 and "ro" in parts[-1].split(",")
+
+
+def volume_source_matches(ctx, params):
+    pattern = re.compile(params["pattern"])
+    hits = []
+    for name, svc in ctx.services.items():
+        for entry in _as_list(svc.get("volumes")):
+            source, read_only = _volume(entry)
+            if read_only and params.get("writable_only"):
+                continue
+            if pattern.search(source):
+                hits.append(Hit(ctx.line(name, "volumes"), name, "volume source " + source))
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "missing_instruction": missing_instruction,
@@ -197,4 +220,5 @@ DOCKERFILE_CHECKS = {
 
 COMPOSE_CHECKS = {
     "key_equals": key_equals,
+    "volume_source_matches": volume_source_matches,
 }

@@ -10,3 +10,15 @@
   fix: >-
     Remove "privileged: true" and grant only the specific capabilities or devices the service needs.
   reference: CIS Docker Benchmark 5.4
+
+- id: DC002
+  title: Docker socket mounted into a container
+  severity: critical
+  check: volume_source_matches
+  params: {pattern: '(docker\.sock|docker_engine)$'}
+  risk: >-
+    Access to the Docker socket lets a container start other containers with any
+    settings, which is effectively root access on the host.
+  fix: >-
+    Avoid mounting the socket. If it is unavoidable, use a restricted socket proxy and mount it read-only.
+  reference: CIS Docker Benchmark 5.31
