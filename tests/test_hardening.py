@@ -191,3 +191,25 @@ def test_named_yaml_file_is_scanned_whatever_its_name(tmp_path, capsys):
 def test_rules_command(capsys):
     assert main(["rules"]) == 0
     assert len(capsys.readouterr().out.splitlines()) == len(RULES)
+
+
+# ------------------------------------------------------- Docker plugin
+def test_plugin_metadata(capsys):
+    assert plugin.main(["docker-cli-plugin-metadata"]) == 0
+    meta = json.loads(capsys.readouterr().out)
+    assert meta["SchemaVersion"] == "0.1.0" and meta["Vendor"] and meta["Version"]
+
+
+def test_plugin_runs_with_and_without_its_own_name(capsys):
+    assert plugin.main(["composeguard", "rules"]) == 0
+    assert plugin.main(["rules"]) == 0
+
+
+def test_install_plugin_copies_launcher(tmp_path, monkeypatch, capsys):
+    exe = "docker-composeguard" + (".exe" if os.name == "nt" else "")
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / exe).write_text("launcher")
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / "bin" / "composeguard")])
+    monkeypatch.setenv("DOCKER_CONFIG", str(tmp_path / "cfg"))
+    assert main(["install-plugin"]) == 0
+    assert (tmp_path / "cfg" / "cli-plugins" / exe).read_text() == "launcher"
