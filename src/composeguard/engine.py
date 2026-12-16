@@ -105,3 +105,16 @@ def scan_file(path, kind, rules):
                         hit.target, redact(hit.evidence), rule.risk, rule.fix, rule.reference)
             )
     return findings, None
+
+
+def scan_path(path, rules):
+    """Scan a file or directory. Returns (findings, errors) where errors is a list of (file, message)."""
+    findings, errors, scanned = [], [], 0
+    for fp, kind in discover(path):
+        scanned += 1
+        found, err = scan_file(fp, kind, rules)
+        findings.extend(found)
+        if err:
+            errors.append((str(fp), err))
+    findings.sort(key=lambda f: (f.file, -SEVERITY_ORDER[f.severity], f.line or 0, f.rule_id))
+    return findings, errors, scanned
