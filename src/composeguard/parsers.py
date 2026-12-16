@@ -46,3 +46,47 @@ def _escape_char(lines):
         if m:
             return m.group(1)
     return "\\"
+
+
+def parse_dockerfile(text):
+    """Parse a Dockerfile into a list of Instruction objects.
+
+    Handles comments, blank lines, line continuations, the escape directive and
+    heredocs. The body of a RUN heredoc is kept as part of the instruction.
+    """
+    lines = text.splitlines()
+    esc = _escape_char(lines)
+    out = []
+    i = 0
+    while i < len(lines):
+        stripped = lines[i].strip()
+        start = i + 1
+        i += 1
+        if not stripped or stripped.startswith("#"):
+            continue
+        buf = stripped
+        while buf.endswith(esc) and i < len(lines):
+            nxt = lines[i].strip()
+            i += 1
+            if not nxt or nxt.startswith("#"):
+                continue  # blank lines and comments do not end a continuation
+            buf = buf[:-1].rstrip() + " " + nxt
+        if buf.endswith(esc):
+            buf = buf[:-1].rstrip()
+        parts = buf.split(None, 1)
+        if not parts:
+            continue
+        cmd, args = parts[0].upper(), parts[1] if len(parts) > 1 else ""
+        if cmd in ("RUN", "COPY", "ADD"):
+            for _, marker in _HEREDOC.findall(args):
+                body = []
+                while i < len(lines) and lines[i].strip() != marker:
+                    body.append(lines[i].strip())
+                    i += 1
+                i += 1  # skip the closing marker
+                if cmd == "RUN":
+                    args += "\n" + "\n".join(body)
+        out.append(Instruction(start, cmd, args))
+    if not out:
+        raise ParseError("no instructions found")
+    return out
