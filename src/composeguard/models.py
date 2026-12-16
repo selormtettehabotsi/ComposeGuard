@@ -23,3 +23,20 @@ class Hit:
     line: Optional[int]
     target: str  # e.g. the service name or instruction
     evidence: str
+
+
+@dataclass(frozen=True)
+class Finding:
+    rule_id: str
+    title: str
+    severity: str
+    file: str
+    line: Optional[int]
+    target: str
+    evidence: str
+    risk: str
+    fix: str
+    reference: str
+
+    def to_dict(self):
+        return asdict(self)
