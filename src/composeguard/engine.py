@@ -77,3 +77,31 @@ def discover(path):
             kind = classify(name)
             if kind and not fp.is_symlink():
                 yield fp, kind
+
+
+def scan_file(path, kind, rules):
+    """Scan one file. Returns (findings, error_message_or_None)."""
+    path = Path(path)
+    try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            return [], "file larger than " + str(MAX_FILE_BYTES) + " bytes, skipped"
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+        if kind == "dockerfile":
+            ctx = DockerfileCtx(parse_dockerfile(text))
+        else:
+            ctx = ComposeCtx(*load_compose(text))
+    except ParseError as exc:
+        return [], str(exc)
+    except OSError as exc:
+        return [], "cannot read file: " + str(exc.strerror)
+
+    findings = []
+    for rule in rules:
+        if rule.applies_to != kind:
+            continue
+        for hit in REGISTRIES[kind][rule.check](ctx, rule.params):
+            findings.append(
+                Finding(rule.id, rule.title, rule.severity, str(path), hit.line,
+                        hit.target, redact(hit.evidence), rule.risk, rule.fix, rule.reference)
+            )
+    return findings, None
