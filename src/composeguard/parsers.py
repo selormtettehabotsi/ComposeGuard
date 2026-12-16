@@ -144,3 +144,34 @@ def parse_kv(args):
         return pairs
     parts = args.split(None, 1)
     return [(parts[0], parts[1] if len(parts) > 1 else None)]
+
+
+def load_compose(text):
+    """Parse a compose file safely. Returns (data, line_map).
+
+    line_map maps ("services", "web", "privileged") style paths to line numbers.
+    """
+    try:
+        node = yaml.compose(text, Loader=ComposeLoader)
+        data = yaml.load(text, Loader=ComposeLoader)  # subclass of SafeLoader
+    except (yaml.YAMLError, ValueError, RecursionError) as exc:
+        detail = (str(exc).splitlines() or ["unreadable"])[0]
+        raise ParseError("invalid YAML: " + detail) from exc
+    if not isinstance(data, dict):
+        raise ParseError("compose file must be a YAML mapping")
+    services = data.get("services")
+    if services is not None and not isinstance(services, dict):
+        raise ParseError('"services" must be a mapping of service names')
+    lines = {}
+
+    def walk(n, path):
+        # Three levels are all the checks need. The limit also stops YAML alias bombs.
+        if len(path) < 3 and isinstance(n, yaml.MappingNode):
+            for k, v in n.value:
+                if isinstance(k, yaml.ScalarNode):
+                    p = path + (k.value,)
+                    lines[p] = k.start_mark.line + 1
+                    walk(v, p)
+
+    walk(node, ())
+    return data, lines
