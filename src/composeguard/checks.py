@@ -187,6 +187,21 @@ def key_equals(ctx, params):
     return hits
 
 
+def list_contains_any(ctx, params):
+    """Flag list entries that match a bad value. CAP_X equals X, and a=b equals a:b."""
+    def norm(value):
+        return resolve_defaults(value).strip().upper().replace("=", ":").removeprefix("CAP_")
+
+    key = params["key"]
+    bad = {norm(v) for v in params["values"]}
+    hits = []
+    for name, svc in ctx.services.items():
+        found = sorted({norm(v) for v in _as_list(svc.get(key))} & bad)
+        if found:
+            hits.append(Hit(ctx.line(name, key), name, key + " includes " + ", ".join(found)))
+    return hits
+
+
 def _volume(entry):
     """Return (source, read_only) for a short or long form volume entry."""
     if isinstance(entry, dict):
@@ -289,6 +304,7 @@ DOCKERFILE_CHECKS = {
 
 COMPOSE_CHECKS = {
     "key_equals": key_equals,
+    "list_contains_any": list_contains_any,
     "volume_source_matches": volume_source_matches,
     "secret_assignment": secret_assignment_compose,
     "published_ports_exposed": published_ports_exposed,

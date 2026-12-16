@@ -57,3 +57,15 @@
   fix: >-
     Bind to localhost ("127.0.0.1:5432:5432") or do not publish the port and let other services reach it over the internal network.
   reference: CIS Docker Benchmark 5.13
+
+- id: DC006
+  title: Dangerous Linux capabilities added
+  severity: high
+  check: list_contains_any
+  params: {key: cap_add, values: [ALL, SYS_ADMIN, SYS_MODULE, SYS_PTRACE, SYS_RAWIO, DAC_READ_SEARCH]}
+  risk: >-
+    These capabilities give the container broad kernel-level powers that can be
+    used to break out of its isolation.
+  fix: >-
+    Drop all capabilities with cap_drop and add back only the specific ones the service requires.
+  reference: CIS Docker Benchmark 5.3
