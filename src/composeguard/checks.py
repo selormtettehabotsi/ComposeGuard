@@ -234,6 +234,51 @@ def secret_assignment_compose(ctx, params):
     return hits
 
 
+def _parse_port(entry):
+    """Return (host_ip, published, target) for a compose port entry."""
+    if isinstance(entry, dict):
+        return tuple(resolve_defaults(entry.get(k)) or None for k in ("host_ip", "published", "target"))
+    s = resolve_defaults(entry).split("/")[0]
+    host_ip = None
+    if s.startswith("["):
+        end = s.find("]")
+        if end == -1:
+            return None, None, None
+        host_ip, s = s[1:end], s[end + 2:]
+        parts = s.split(":")
+    else:
+        parts = s.split(":")
+        if len(parts) == 3:
+            host_ip, parts = parts[0], parts[1:]
+    if len(parts) == 2:
+        return host_ip, parts[0], parts[1]
+    return host_ip, None, parts[0]
+
+
+def _port_range(value):
+    """Return (low, high) for "5432" or "5430-5440", or None."""
+    m = re.fullmatch(r"(\d{1,5})(?:-(\d{1,5}))?", _text(value).strip())
+    return (int(m.group(1)), int(m.group(2) or m.group(1))) if m else None
+
+
+def published_ports_exposed(ctx, params):
+    sensitive = set(params["ports"])
+    hits = []
+    for name, svc in ctx.services.items():
+        for entry in _as_list(svc.get("ports")):
+            host_ip, published, target = _parse_port(entry)
+            if str(host_ip or "").lower() in LOCAL_HOSTS:
+                continue
+            ranges = [r for r in (_port_range(published), _port_range(target)) if r]
+            matched = sorted(p for p in sensitive if any(lo <= p <= hi for lo, hi in ranges))
+            if matched:
+                where = host_ip or "all interfaces"
+                # With no host port, Docker still publishes the port on a random one.
+                port = (published or "a random host port") + " -> " + str(target)
+                hits.append(Hit(ctx.line(name, "ports"), name, "port " + port + " published on " + where))
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "missing_instruction": missing_instruction,
@@ -246,4 +291,5 @@ COMPOSE_CHECKS = {
     "key_equals": key_equals,
     "volume_source_matches": volume_source_matches,
     "secret_assignment": secret_assignment_compose,
+    "published_ports_exposed": published_ports_exposed,
 }

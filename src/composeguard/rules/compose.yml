@@ -45,3 +45,15 @@
   fix: >-
     Use an env_file kept out of version control, Docker secrets, or variable references such as ${DB_PASSWORD}.
   reference: CIS Docker Benchmark 4.10
+
+- id: DC005
+  title: Sensitive port published on all interfaces
+  severity: high
+  check: published_ports_exposed
+  params: {ports: [1433, 2375, 3306, 5432, 6379, 27017, 9200, 11211, 5984, 9042]}
+  risk: >-
+    Databases, caches and the Docker API published on every interface can be reached from other
+    machines, and many are deployed with weak or default credentials.
+  fix: >-
+    Bind to localhost ("127.0.0.1:5432:5432") or do not publish the port and let other services reach it over the internal network.
+  reference: CIS Docker Benchmark 5.13
