@@ -82,6 +82,18 @@
     Set "user" to an unprivileged UID:GID, for example user "1001:1001", after checking file permissions.
   reference: CIS Docker Benchmark 4.1
 
+- id: DC009
+  title: no-new-privileges not set
+  severity: low
+  check: list_missing_value
+  params: {key: security_opt, value: no-new-privileges}
+  risk: >-
+    Without it, processes in the container can gain extra privileges through
+    setuid binaries, which helps an attacker escalate.
+  fix: >-
+    Add "security_opt: [no-new-privileges:true]" to the service.
+  reference: CIS Docker Benchmark 5.25
+
 - id: DC007
   title: Host process or IPC namespace shared
   severity: high

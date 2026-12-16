@@ -303,6 +303,17 @@ def key_missing(ctx, params):
     ]
 
 
+def list_missing_value(ctx, params):
+    key, wanted = params["key"], params["value"].lower()
+    hits = []
+    for name, svc in ctx.services.items():
+        values = [_text(v).lower().replace("=", ":") for v in _as_list(svc.get(key))]
+        ok = any(v == wanted + ":true" or v == wanted for v in values)
+        if not ok:
+            hits.append(Hit(ctx.line(name, key), name, key + " does not include " + params["value"]))
+    return hits
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "missing_instruction": missing_instruction,
@@ -318,4 +329,5 @@ COMPOSE_CHECKS = {
     "secret_assignment": secret_assignment_compose,
     "published_ports_exposed": published_ports_exposed,
     "key_missing": key_missing,
+    "list_missing_value": list_missing_value,
 }
