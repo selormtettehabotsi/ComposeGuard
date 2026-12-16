@@ -294,6 +294,15 @@ def published_ports_exposed(ctx, params):
     return hits
 
 
+def key_missing(ctx, params):
+    key = params["key"]
+    return [
+        Hit(ctx.line(name), name, "service has no '" + key + "' setting")
+        for name, svc in ctx.services.items()
+        if svc.get(key) in (None, "")
+    ]
+
+
 DOCKERFILE_CHECKS = {
     "no_nonroot_user": no_nonroot_user,
     "missing_instruction": missing_instruction,
@@ -308,4 +317,5 @@ COMPOSE_CHECKS = {
     "volume_source_matches": volume_source_matches,
     "secret_assignment": secret_assignment_compose,
     "published_ports_exposed": published_ports_exposed,
+    "key_missing": key_missing,
 }

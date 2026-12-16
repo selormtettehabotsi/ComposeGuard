@@ -70,6 +70,18 @@
     Drop all capabilities with cap_drop and add back only the specific ones the service requires.
   reference: CIS Docker Benchmark 5.3
 
+- id: DC008
+  title: No non-root user set for the service
+  severity: low
+  check: key_missing
+  params: {key: user}
+  risk: >-
+    The service may run as root. This is a false alarm only if the image itself
+    already sets a non-root USER.
+  fix: >-
+    Set "user" to an unprivileged UID:GID, for example user "1001:1001", after checking file permissions.
+  reference: CIS Docker Benchmark 4.1
+
 - id: DC007
   title: Host process or IPC namespace shared
   severity: high
